@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="ডিশ বিলিং সিস্টেম - ক্যাবল ও ডিশ বিলিং ম্যানেজমেন্ট সফটওয়্যার">
+<title>ডিশ বিলিং সিস্টেম</title>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@300;400;500;600;700&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<!-- Firebase SDKs -->
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+</head>
+<body>
+
+<!-- Login Page -->
+<div id="loginPage">
+  <div class="login-box">
+    <div class="login-logo">
+      <div class="logo-icon">📡</div>
+      <h1>DISH BILLING</h1>
+      <p>ক্যাবল ও ডিশ বিলিং ম্যানেজমেন্ট সিস্টেম</p>
+    </div>
+
+    <div class="role-tabs">
+      <button class="role-tab active" onclick="setRole('admin')">👨‍💼 অ্যাডমিন</button>
+      <button class="role-tab" onclick="setRole('lineman')">🔧 লাইনম্যান</button>
+      <button class="role-tab" onclick="setRole('customer')">👤 গ্রাহক</button>
+    </div>
+
+    <div class="form-group">
+      <label>ইউজারনেম / মোবাইল নম্বর</label>
+      <input type="text" id="loginUser" placeholder="ইউজারনেম লিখুন">
+    </div>
+    <div class="form-group">
+      <label>পাসওয়ার্ড</label>
+      <input type="password" id="loginPass" placeholder="পাসওয়ার্ড লিখুন" onkeydown="if(event.key==='Enter')doLogin()">
+    </div>
+    <button class="btn btn-primary" onclick="doLogin()" id="loginBtn">
+      🔐 লগইন করুন
+    </button>
+
+  </div>
+</div>
+
+<!-- Main App -->
+<div id="app">
+  <div class="layout">
+    <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="sidebar-logo">📡</div>
+        <div>
+          <div class="sidebar-title">DISH BILLING</div>
+          <div class="sidebar-subtitle">v2.0 | Firebase Ready</div>
+        </div>
+      </div>
+
+      <div class="sidebar-user">
+        <div class="user-avatar" id="userAvatar">A</div>
+        <div>
+          <div class="user-name" id="userDisplayName">অ্যাডমিন</div>
+          <div class="user-role" id="userRoleDisplay">সুপার অ্যাডমিন</div>
+        </div>
+      </div>
+
+      <nav id="adminNav">
+        <div class="nav-section">
+          <div class="nav-section-title">মেইন মেনু</div>
+          <div class="nav-item active" onclick="showPage('dashboard')">
+            <span class="nav-icon">📊</span> ড্যাশবোর্ড
+          </div>
+          <div class="nav-item" onclick="showPage('customers')">
+            <span class="nav-icon">👥</span> গ্রাহক ম্যানেজমেন্ট
+            <span class="nav-badge" id="totalCustomerBadge">0</span>
+          </div>
+          <div class="nav-item" onclick="showPage('billing')">
+            <span class="nav-icon">🧾</span> বিল ম্যানেজমেন্ট
+            <span class="nav-badge" id="pendingBillBadge">0</span>
+          </div>
+          <div class="nav-item" onclick="showPage('collection')">
+            <span class="nav-icon">💰</span> বিল কালেকশন
+          </div>
+          <div class="nav-item" onclick="showPage('packages')">
+            <span class="nav-icon">📦</span> প্যাকেজ ম্যানেজমেন্ট
+          </div>
+          <div class="nav-item" onclick="showPage('areas')">
+            <span class="nav-icon">🗺️</span> এরিয়া ম্যানেজমেন্ট
+          </div>
+        </div>
+        <div class="nav-section">
+          <div class="nav-section-title">সেবা</div>
+          <div class="nav-item" onclick="showPage('sms')">
+            <span class="nav-icon">📱</span> এসএমএস সার্ভিস
+          </div>
+          <div class="nav-item" onclick="showPage('complaints')">
+            <span class="nav-icon">🔔</span> অভিযোগ ম্যানেজমেন্ট
+            <span class="nav-badge" id="complaintBadge">0</span>
+          </div>
+          <div class="nav-item" onclick="showPage('reports')">
+            <span class="nav-icon">📈</span> রিপোর্ট
+          </div>
+          <div class="nav-item" onclick="showPage('settings')">
+            <span class="nav-icon">⚙️</span> সেটিংস
+          </div>
+        </div>
+      </nav>
+
+      <nav id="linemanNav" style="display:none">
+        <div class="nav-section">
+          <div class="nav-section-title">লাইনম্যান মেনু</div>
+          <div class="nav-item active" onclick="showPage('lmDashboard')">
+            <span class="nav-icon">📊</span> ড্যাশবোর্ড
+          </div>
+          <div class="nav-item" onclick="showPage('lmArea')">
+            <span class="nav-icon">🗺️</span> আমার এরিয়া
+          </div>
+          <div class="nav-item" onclick="showPage('lmCollection')">
+            <span class="nav-icon">💰</span> বিল সংগ্রহ
+          </div>
+          <div class="nav-item" onclick="showPage('complaints')">
+            <span class="nav-icon">🔔</span> অভিযোগ
+          </div>
+        </div>
+      </nav>
+
+      <nav id="customerNav" style="display:none">
+        <div class="nav-section">
+          <div class="nav-section-title">গ্রাহক মেনু</div>
+          <div class="nav-item active" onclick="showPage('custDashboard')">
+            <span class="nav-icon">📊</span> আমার তথ্য
+          </div>
+          <div class="nav-item" onclick="showPage('custBills')">
+            <span class="nav-icon">🧾</span> আমার বিল
+          </div>
+          <div class="nav-item" onclick="showPage('complaints')">
+            <span class="nav-icon">🔔</span> অভিযোগ করুন
+          </div>
+        </div>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button class="logout-btn" onclick="doLogout()">🚪 লগআউট</button>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+          <div class="page-title" id="pageTitle">ড্যাশবোর্ড</div>
+        </div>
+        <div class="topbar-right">
+          <div class="topbar-date" id="currentDate"></div>
+          <div style="position:relative;">
+            <button class="notification-btn" onclick="toggleNotificationPanel(event)" id="notifBtn">
+              🔔<span class="notification-count" id="notifCount" style="display:none;">0</span>
+            </button>
+            <div class="notification-panel" id="notificationPanel">
+              <div class="notif-header">
+                <h3>🔔 অভিযোগ নোটিফিকেশন</h3>
+                <span class="notif-count-label" id="notifHeaderCount">0টি</span>
+              </div>
+              <div class="notif-body" id="notifBody"></div>
+              <div class="notif-footer">
+                <button onclick="goToComplaints()">সব অভিযোগ দেখুন →</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div class="content">
+        <!-- ===== DASHBOARD ===== -->
+        <div class="page active" id="page-dashboard">
+          <div class="stats-grid">
+            <div class="stat-card blue">
+              <div class="stat-icon blue">👥</div>
+              <div class="stat-info">
+                <div class="label">মোট গ্রাহক</div>
+                <div class="value" id="statTotalCustomers">0</div>
+                <div class="change">✅ সক্রিয় গ্রাহক</div>
+              </div>
+            </div>
+            <div class="stat-card green">
+              <div class="stat-icon green">💰</div>
+              <div class="stat-info">
+                <div class="label">এই মাসের আয়</div>
+                <div class="value" id="statMonthRevenue">৳০</div>
+                <div class="change">📈 মাসিক আয়</div>
+              </div>
+            </div>
+            <div class="stat-card orange">
+              <div class="stat-icon orange">⚠️</div>
+              <div class="stat-info">
+                <div class="label">বকেয়া বিল</div>
+                <div class="value" id="statPendingBills">০</div>
+                <div class="change down">❌ অপরিশোধিত</div>
+              </div>
+            </div>
+            <div class="stat-card red">
+              <div class="stat-icon red">💸</div>
+              <div class="stat-info">
+                <div class="label">বকেয়া পরিমাণ</div>
+                <div class="value" id="statPendingAmount">৳০</div>
+                <div class="change down">💳 বকেয়া মোট</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="dashboard-grid">
+            <div class="card">
+              <div class="card-header">
+                <span class="card-title">📊 মাসিক আয় (বার চার্ট)</span>
+              </div>
+              <div class="card-body">
+                <div class="bar-chart" id="revenueChart"></div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-header">
+                <span class="card-title">⚡ সাম্প্রতিক কার্যক্রম</span>
+              </div>
+              <div class="card-body" style="max-height:200px;overflow-y:auto;">
+                <div id="recentActivity"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">🧾 সাম্প্রতিক বিল কালেকশন</span>
+              <button class="btn btn-outline btn-sm" onclick="showPage('collection')">সব দেখুন</button>
+            </div>
+            <div class="table-container">
+              <table>
+                <thead>
+                  <tr>
+                    <th>গ্রাহকের নাম</th>
+                    <th>প্যাকেজ</th>
+                    <th>পরিমাণ</th>
+                    <th>তারিখ</th>
+                    <th>স্ট্যাটাস</th>
+                  </tr>
+                </thead>
+                <tbody id="recentCollectionTable">
+                  <tr><td colspan="5"><div class="empty-state"><div class="empty-icon">📭</div><p>কোনো ডেটা নেই</p></div></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- ===== CUSTOMERS ===== -->
+        <div class="page" id="page-customers">
+          <div class="toolbar">
+            <div class="search-box">
+              <span class="search-icon">🔍</span>
+              <input type="text" id="customerSearch" placeholder="গ্রাহক খুঁজুন..." oninput="filterCustomers()">
+            </div>
+            <select class="filter-select" id="areaFilter" onchange="filterCustomers()">
+              <option value="">সব এরিয়া</option>
+            </select>
+            <select class="filter-select" id="packageFilter" onchange="filterCustomers()">
+              <option value="">সব প্যাকেজ</option>
+            </select>
+            <select class="filter-select" id="statusFilter" onchange="filterCustomers()">
+              <option value="">সব স্ট্যাটাস</option>
+              <option value="active">সক্রিয়</option>
+              <option value="inactive">নিষ্ক্রিয়</option>
+              <option value="suspended">স্থগিত</option>
+            </select>
+            <button class="btn btn-primary" onclick="openAddCustomer()">➕ নতুন গ্রাহক</button>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">👥 গ্রাহকের তালিকা</span>
+              <span id="customerCount" style="color:var(--text-muted);font-size:14px;">মোট: ০</span>
+            </div>
+            <div class="table-container">
+              <table>
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>নাম</th>
+                    <th>মোবাইল</th>
+                    <th>ঠিকানা</th>
+                    <th>প্যাকেজ</th>
+                    <th>এরিয়া</th>
+                    <th>স্ট্যাটাস</th>
+                    <th>অ্যাকশন</th>
+                  </tr>
+                </thead>
+                <tbody id="customerTable"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- ===== BILLING ===== -->
+        <div class="page" id="page-billing">
+          <div class="toolbar">
+            <div class="search-box">
+              <span class="search-icon">🔍</span>
+              <input type="text" id="billSearch" placeholder="বিল খুঁজুন..." oninput="filterBills()">
+            </div>
+            <select class="filter-select" id="billStatusFilter" onchange="filterBills()">
+              <option value="">সব</option>
+              <option value="unpaid">অপরিশোধিত</option>
+              <option value="paid">পরিশোধিত</option>
+              <option value="partial">আংশিক</option>
+            </select>
+            <select class="filter-select" id="billMonthFilter" onchange="filterBills()">
+              <option value="">সব মাস</option>
+            </select>
+            <button class="btn btn-accent" onclick="generateMonthlyBills()">⚡ মাসিক বিল তৈরি</button>
+            <button class="btn btn-primary" onclick="openAddBill()">➕ বিল তৈরি</button>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">🧾 বিলের তালিকা</span>
+              <button class="btn btn-outline btn-sm" onclick="exportBills()">📥 এক্সপোর্ট</button>
+            </div>
+            <div class="table-container">
+              <table>
+                <thead>
+                  <tr>
+                    <th>বিল নং</th>
+                    <th>গ্রাহক</th>
+                    <th>মাস</th>
+                    <th>প্যাকেজ</th>
+                    <th>পরিমাণ</th>
+                    <th>দেয় তারিখ</th>
+                    <th>স্ট্যাটাস</th>
+                    <th>অ্যাকশন</th>
+                  </tr>
+                </thead>
+                <tbody id="billTable"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- ===== COLLECTION ===== -->
+        <div class="page" id="page-collection">
+          <div class="toolbar">
+            <div class="search-box">
+              <span class="search-icon">🔍</span>
+              <input type="text" id="collectionSearch" placeholder="গ্রাহক বা বিল খুঁজুন...">
+            </div>
+            <button class="btn btn-primary" onclick="openCollectBill()">💰 বিল জমা নিন</button>
+          </div>
+
+          <div class="stats-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:20px;">
+            <div class="stat-card green">
+              <div class="stat-icon green">✅</div>
+              <div class="stat-info">
+                <div class="label">আজকের সংগ্রহ</div>
+                <div class="value" id="todayCollection">৳০</div>
+              </div>
+            </div>
+            <div class="stat-card blue">
+              <div class="stat-icon blue">📅</div>
+              <div class="stat-info">
+                <div class="label">এই মাসের সংগ্রহ</div>
+                <div class="value" id="monthCollection">৳০</div>
+              </div>
+            </div>
+            <div class="stat-card orange">
+              <div class="stat-icon orange">🔢</div>
+              <div class="stat-info">
+                <div class="label">আজকের ট্রানজেকশন</div>
+                <div class="value" id="todayTxCount">০</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">💰 কালেকশন ইতিহাস</span>
+            </div>
+            <div class="table-container">
+              <table>
+                <thead>
+                  <tr>
+                    <th>রসিদ নং</th>
+                    <th>গ্রাহক</th>
+                    <th>পরিমাণ</th>
+                    <th>পদ্ধতি</th>
+                    <th>সংগ্রহকারী</th>
+                    <th>তারিখ/সময়</th>
+                    <th>অ্যাকশন</th>
+                  </tr>
+                </thead>
+                <tbody id="collectionTable"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- ===== PACKAGES ===== -->
+        <div class="page" id="page-packages">
+          <div class="toolbar">
+            <button class="btn btn-primary" onclick="openAddPackage()">➕ নতুন প্যাকেজ</button>
+          </div>
+
+          <div class="stats-grid" id="packageGrid"></div>
+        </div>
+
+        <!-- ===== AREAS ===== -->
+        <div class="page" id="page-areas">
+          <div class="toolbar">
+            <button class="btn btn-primary" onclick="openAddArea()">➕ নতুন এরিয়া</button>
+          </div>
+
+          <div class="stats-grid" id="areaGrid"></div>
+        </div>
+
+        <!-- ===== SMS ===== -->
+        <div class="page" id="page-sms">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;" id="smsGrid">
+            <div class="card">
+              <div class="card-header"><span class="card-title">📱 এসএমএস পাঠান</span></div>
+              <div class="card-body">
+                <div class="form-group">
+                  <label>প্রাপক</label>
+                  <select class="filter-select" style="width:100%" id="smsRecipient">
+                    <option value="all">সব গ্রাহক</option>
+                    <option value="unpaid">বকেয়া গ্রাহক</option>
+                    <option value="area">এরিয়াভিত্তিক</option>
+                    <option value="single">নির্দিষ্ট গ্রাহক</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label>টেমপ্লেট</label>
+                  <select class="filter-select" style="width:100%" id="smsTemplate" onchange="loadSmsTemplate()">
+                    <option value="">টেমপ্লেট বেছে নিন</option>
+                    <option value="due">বকেয়া বিলের তাগাদা</option>
+                    <option value="offer">নতুন অফার</option>
+                    <option value="disconnect">সংযোগ বিচ্ছিন্নের নোটিশ</option>
+                    <option value="welcome">স্বাগত বার্তা</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label>বার্তা</label>
+                  <textarea id="smsText" rows="5" placeholder="এসএমএস বার্তা লিখুন..." style="width:100%;padding:12px;border:2px solid var(--border);border-radius:10px;font-family:'Hind Siliguri',sans-serif;resize:vertical;outline:none;" oninput="updateSmsPreview()"></textarea>
+                </div>
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+                  <span style="font-size:13px;color:var(--text-muted);" id="smsCharCount">০ / ১৬০ অক্ষর</span>
+                  <span style="font-size:13px;color:var(--text-muted);" id="smsRecipientCount">প্রাপক: ০</span>
+                </div>
+                <button class="btn btn-primary" style="width:100%" onclick="sendSMS()">📤 এসএমএস পাঠান</button>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-header"><span class="card-title">📋 এসএমএস ইতিহাস</span></div>
+              <div class="card-body" id="smsHistory" style="max-height:420px;overflow-y:auto;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ===== COMPLAINTS ===== -->
+        <div class="page" id="page-complaints">
+          <div class="toolbar">
+            <div class="search-box">
+              <span class="search-icon">🔍</span>
+              <input type="text" placeholder="অভিযোগ খুঁজুন...">
+            </div>
+            <select class="filter-select" id="complaintStatusFilter" onchange="filterComplaints()">
+              <option value="">সব</option>
+              <option value="open">খোলা</option>
+              <option value="inprogress">প্রক্রিয়াধীন</option>
+              <option value="resolved">সমাধান হয়েছে</option>
+            </select>
+            <button class="btn btn-primary" onclick="openAddComplaint()">➕ অভিযোগ দিন</button>
+          </div>
+          <div class="card">
+            <div class="card-header"><span class="card-title">🔔 অভিযোগের তালিকা</span></div>
+            <div class="table-container">
+              <table>
+                <thead>
+                  <tr><th>#</th><th>গ্রাহক</th><th>বিষয়</th><th>বিবরণ</th><th>তারিখ</th><th>স্ট্যাটাস</th><th>অ্যাকশন</th></tr>
+                </thead>
+                <tbody id="complaintTable"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- ===== REPORTS ===== -->
+        <div class="page" id="page-reports">
+          <div class="toolbar">
+            <select class="filter-select" id="reportType" onchange="loadReport()">
+              <option value="monthly">মাসিক রিপোর্ট</option>
+              <option value="daily">দৈনিক রিপোর্ট</option>
+              <option value="unpaid">বকেয়া রিপোর্ট</option>
+              <option value="area">এরিয়াভিত্তিক রিপোর্ট</option>
+            </select>
+            <select class="filter-select" id="reportMonth">
+              <option value="">মাস বেছে নিন</option>
+            </select>
+            <button class="btn btn-primary" onclick="loadReport()">📊 রিপোর্ট দেখুন</button>
+            <button class="btn btn-outline" onclick="printReport()">🖨️ প্রিন্ট</button>
+          </div>
+          <div id="reportContent"></div>
+        </div>
+
+        <!-- ===== SETTINGS ===== -->
+        <div class="page" id="page-settings">
+          <!-- Settings Tabs -->
+          <div class="role-tabs" style="max-width:700px;margin-bottom:24px;">
+            <button class="role-tab active" id="stab-office" onclick="switchSettingsTab('office')">🏢 অফিস তথ্য</button>
+            <button class="role-tab" id="stab-users" onclick="switchSettingsTab('users')">👥 ব্যবহারকারী</button>
+            <button class="role-tab" id="stab-firebase" onclick="switchSettingsTab('firebase')">🔥 Firebase</button>
+          </div>
+
+          <!-- Office Tab -->
+          <div id="stab-content-office">
+            <div class="card" style="max-width:560px;">
+              <div class="card-header"><span class="card-title">🏢 অফিস তথ্য</span></div>
+              <div class="card-body">
+                <div class="form-group"><label>অফিসের নাম</label><input type="text" id="officeName" value="XYZ ডিশ নেটওয়ার্ক"></div>
+                <div class="form-group"><label>ঠিকানা</label><textarea rows="2" id="officeAddress" style="width:100%;padding:10px;border:2px solid var(--border);border-radius:8px;font-family:'Hind Siliguri',sans-serif;outline:none;">ঢাকা, বাংলাদেশ</textarea></div>
+                <div class="form-group"><label>মোবাইল</label><input type="text" id="officeMobile" value="01XXXXXXXXX"></div>
+                <div class="form-group"><label>ইমেইল</label><input type="email" id="officeEmail" value="info@xyz.com"></div>
+                <button class="btn btn-primary" onclick="saveSettings()">💾 সেটিংস সেভ করুন</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Users Tab -->
+          <div id="stab-content-users" style="display:none;">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:20px;">
+              <!-- Admin Password -->
+              <div class="card">
+                <div class="card-header"><span class="card-title">🔐 অ্যাডমিন পাসওয়ার্ড</span></div>
+                <div class="card-body">
+                  <div class="form-group"><label>ইউজারনেম</label><input type="text" value="admin" disabled style="background:#f0f4f8;"></div>
+                  <div class="form-group"><label>বর্তমান পাসওয়ার্ড</label><input type="password" id="adminCurrentPass" placeholder="বর্তমান পাসওয়ার্ড"></div>
+                  <div class="form-group"><label>নতুন পাসওয়ার্ড</label><input type="password" id="adminNewPass" placeholder="নতুন পাসওয়ার্ড"></div>
+                  <div class="form-group"><label>নিশ্চিত করুন</label><input type="password" id="adminConfirmPass" placeholder="পুনরায় লিখুন"></div>
+                  <button class="btn btn-primary" onclick="changeAdminPassword()">🔐 পরিবর্তন করুন</button>
+                </div>
+              </div>
+              <!-- Lineman Credentials -->
+              <div class="card">
+                <div class="card-header"><span class="card-title">🔧 লাইনম্যান অ্যাকাউন্ট</span></div>
+                <div class="card-body">
+                  <div class="form-group"><label>লাইনম্যান নির্বাচন করুন</label>
+                    <select id="linemanSelect" onchange="loadLinemanCreds()">
+                      <option value="">-- নির্বাচন করুন --</option>
+                    </select>
+                  </div>
+                  <div class="form-group"><label>ইউজারনেম</label><input type="text" id="linemanUsername" placeholder="লাইনম্যান ইউজারনেম"></div>
+                  <div class="form-group"><label>পাসওয়ার্ড</label><input type="password" id="linemanPassword" placeholder="লাইনম্যান পাসওয়ার্ড"></div>
+                  <button class="btn btn-accent" onclick="saveLinemanCreds()">💾 সেভ করুন</button>
+                </div>
+              </div>
+            </div>
+            <!-- Customer Login List -->
+            <div class="card">
+              <div class="card-header">
+                <span class="card-title">👤 গ্রাহক লগইন তথ্য</span>
+                <span style="font-size:13px;color:var(--text-muted);">ডিফল্ট পাসওয়ার্ড: <strong>1234</strong> | ইউজারনেম: মোবাইল নম্বর</span>
+              </div>
+              <div class="table-container">
+                <table>
+                  <thead><tr><th>গ্রাহকের নাম</th><th>ইউজারনেম (মোবাইল)</th><th>পাসওয়ার্ড</th><th>স্ট্যাটাস</th><th>পরিবর্তন</th></tr></thead>
+                  <tbody id="customerLoginTable"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Firebase Tab -->
+          <div id="stab-content-firebase" style="display:none;">
+            <div class="card" style="max-width:560px;">
+              <div class="card-header"><span class="card-title">🔥 Firebase কনফিগারেশন</span></div>
+              <div class="card-body">
+                <div class="form-group"><label>API Key</label><input type="text" id="fbApiKey" placeholder="Firebase API Key"></div>
+                <div class="form-group"><label>Project ID</label><input type="text" id="fbProjectId" placeholder="Firebase Project ID"></div>
+                <button class="btn btn-success" onclick="saveFirebaseConfig()">🔥 Firebase কানেক্ট করুন</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ===== LINEMAN DASHBOARD ===== -->
+        <div class="page" id="page-lmDashboard">
+          <div class="stats-grid">
+            <div class="stat-card green">
+              <div class="stat-icon green">💰</div>
+              <div class="stat-info">
+                <div class="label">আজকের সংগ্রহ</div>
+                <div class="value" id="lmTodayCollection">৳০</div>
+              </div>
+            </div>
+            <div class="stat-card blue">
+              <div class="stat-icon blue">👥</div>
+              <div class="stat-info">
+                <div class="label">আমার গ্রাহক</div>
+                <div class="value" id="lmCustomerCount">০</div>
+              </div>
+            </div>
+            <div class="stat-card orange">
+              <div class="stat-icon orange">⚠️</div>
+              <div class="stat-info">
+                <div class="label">বকেয়া গ্রাহক</div>
+                <div class="value" id="lmPendingCount">০</div>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><span class="card-title">📋 বকেয়া গ্রাহক তালিকা</span></div>
+            <div class="table-container">
+              <table>
+                <thead><tr><th>নাম</th><th>মোবাইল</th><th>প্যাকেজ</th><th>বকেয়া</th><th>অ্যাকশন</th></tr></thead>
+                <tbody id="lmPendingTable"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- ===== LINEMAN AREA ===== -->
+        <div class="page" id="page-lmArea">
+          <div id="lmAreaContent"></div>
+        </div>
+
+        <!-- ===== LINEMAN COLLECTION ===== -->
+        <div class="page" id="page-lmCollection">
+          <div class="toolbar">
+            <div class="search-box">
+              <span class="search-icon">🔍</span>
+              <input type="text" id="lmCollectSearch" placeholder="গ্রাহক খুঁজুন...">
+            </div>
+            <button class="btn btn-primary" onclick="openCollectBill()">💰 বিল জমা নিন</button>
+          </div>
+          <div class="card">
+            <div class="card-header"><span class="card-title">💰 আজকের সংগ্রহ</span></div>
+            <div class="table-container">
+              <table>
+                <thead><tr><th>গ্রাহক</th><th>পরিমাণ</th><th>পদ্ধতি</th><th>সময়</th><th>রসিদ</th></tr></thead>
+                <tbody id="lmCollectionTable"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- ===== CUSTOMER DASHBOARD ===== -->
+        <div class="page" id="page-custDashboard">
+          <div id="custInfo"></div>
+        </div>
+
+        <!-- ===== CUSTOMER BILLS ===== -->
+        <div class="page" id="page-custBills">
+          <div class="card">
+            <div class="card-header"><span class="card-title">🧾 আমার বিলের ইতিহাস</span></div>
+            <div class="table-container">
+              <table>
+                <thead><tr><th>মাস</th><th>পরিমাণ</th><th>দেয় তারিখ</th><th>স্ট্যাটাস</th><th>রসিদ</th></tr></thead>
+                <tbody id="custBillTable"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- ===== MODALS ===== -->
+
+<!-- Add/Edit Customer Modal -->
+<div class="modal-overlay" id="customerModal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title" id="customerModalTitle">➕ নতুন গ্রাহক যোগ করুন</span>
+      <button class="modal-close" onclick="closeModal('customerModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="editCustomerId">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>গ্রাহকের নাম *</label>
+          <input type="text" id="custName" placeholder="পুরো নাম লিখুন">
+        </div>
+        <div class="form-group">
+          <label>মোবাইল নম্বর *</label>
+          <input type="tel" id="custMobile" placeholder="01XXXXXXXXX">
+        </div>
+        <div class="form-group full">
+          <label>ঠিকানা *</label>
+          <input type="text" id="custAddress" placeholder="সম্পূর্ণ ঠিকানা লিখুন">
+        </div>
+        <div class="form-group">
+          <label>প্যাকেজ *</label>
+          <select id="custPackage"></select>
+        </div>
+        <div class="form-group">
+          <label>এরিয়া *</label>
+          <select id="custArea"></select>
+        </div>
+        <div class="form-group">
+          <label>সংযোগের তারিখ</label>
+          <input type="date" id="custJoinDate">
+        </div>
+        <div class="form-group">
+          <label>স্ট্যাটাস</label>
+          <select id="custStatus">
+            <option value="active">সক্রিয়</option>
+            <option value="inactive">নিষ্ক্রিয়</option>
+            <option value="suspended">স্থগিত</option>
+          </select>
+        </div>
+        <div class="form-group full">
+          <label>মন্তব্য</label>
+          <textarea id="custNote" rows="2" placeholder="অতিরিক্ত তথ্য..." style="width:100%;padding:10px;border:2px solid var(--border);border-radius:8px;font-family:'Hind Siliguri',sans-serif;outline:none;"></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('customerModal')">বাতিল</button>
+      <button class="btn btn-primary" onclick="saveCustomer()">💾 সেভ করুন</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Bill Modal -->
+<div class="modal-overlay" id="billModal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">➕ নতুন বিল তৈরি</span>
+      <button class="modal-close" onclick="closeModal('billModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>গ্রাহক *</label>
+          <select id="billCustomer" onchange="fillBillAmount()"></select>
+        </div>
+        <div class="form-group">
+          <label>মাস *</label>
+          <input type="month" id="billMonth">
+        </div>
+        <div class="form-group">
+          <label>পরিমাণ (৳) *</label>
+          <input type="number" id="billAmount" placeholder="০.০০">
+        </div>
+        <div class="form-group">
+          <label>দেয় তারিখ</label>
+          <input type="date" id="billDueDate">
+        </div>
+        <div class="form-group full">
+          <label>বিবরণ</label>
+          <input type="text" id="billDesc" placeholder="বিলের বিবরণ">
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('billModal')">বাতিল</button>
+      <button class="btn btn-primary" onclick="saveBill()">💾 বিল তৈরি করুন</button>
+    </div>
+  </div>
+</div>
+
+<!-- Collect Bill Modal -->
+<div class="modal-overlay" id="collectModal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">💰 বিল জমা নিন</span>
+      <button class="modal-close" onclick="closeModal('collectModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label>গ্রাহক বেছে নিন *</label>
+        <select id="collectCustomer" onchange="loadCustomerBills()"></select>
+      </div>
+      <div id="customerBillList" style="margin-bottom:16px;"></div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>পরিশোধের পরিমাণ (৳) *</label>
+          <input type="number" id="collectAmount" placeholder="০.০০">
+        </div>
+        <div class="form-group">
+          <label>পেমেন্ট পদ্ধতি</label>
+          <select id="collectMethod">
+            <option value="cash">নগদ</option>
+            <option value="bkash">বিকাশ</option>
+            <option value="nagad">নগদ (ডিজিটাল)</option>
+            <option value="rocket">রকেট</option>
+            <option value="bank">ব্যাংক</option>
+          </select>
+        </div>
+        <div class="form-group full">
+          <label>মন্তব্য</label>
+          <input type="text" id="collectNote" placeholder="ঐচ্ছিক মন্তব্য">
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('collectModal')">বাতিল</button>
+      <button class="btn btn-success" onclick="collectBill()">✅ বিল জমা নিন</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Package Modal -->
+<div class="modal-overlay" id="packageModal">
+  <div class="modal" style="max-width:460px;">
+    <div class="modal-header">
+      <span class="modal-title" id="packageModalTitle">➕ নতুন প্যাকেজ</span>
+      <button class="modal-close" onclick="closeModal('packageModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="editPackageId">
+      <div class="form-group"><label>প্যাকেজের নাম *</label><input type="text" id="pkgName" placeholder="যেমন: বেসিক প্যাকেজ"></div>
+      <div class="form-group"><label>মাসিক মূল্য (৳) *</label><input type="number" id="pkgPrice" placeholder="০"></div>
+      <div class="form-group"><label>স্পিড / চ্যানেল</label><input type="text" id="pkgSpeed" placeholder="যেমন: ১০ Mbps / ১৫০ চ্যানেল"></div>
+      <div class="form-group"><label>বিবরণ</label><textarea id="pkgDesc" rows="3" placeholder="প্যাকেজের বিস্তারিত..." style="width:100%;padding:10px;border:2px solid var(--border);border-radius:8px;font-family:'Hind Siliguri',sans-serif;outline:none;"></textarea></div>
+      <div class="form-group"><label>রঙ</label>
+        <select id="pkgColor">
+          <option value="blue">নীল</option>
+          <option value="green">সবুজ</option>
+          <option value="orange">কমলা</option>
+          <option value="red">লাল</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('packageModal')">বাতিল</button>
+      <button class="btn btn-primary" onclick="savePackage()">💾 সেভ করুন</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Area Modal -->
+<div class="modal-overlay" id="areaModal">
+  <div class="modal" style="max-width:460px;">
+    <div class="modal-header">
+      <span class="modal-title" id="areaModalTitle">➕ নতুন এরিয়া</span>
+      <button class="modal-close" onclick="closeModal('areaModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="editAreaId">
+      <div class="form-group"><label>এরিয়ার নাম *</label><input type="text" id="areaName" placeholder="যেমন: উত্তর পাড়া"></div>
+      <div class="form-group"><label>লাইনম্যান</label>
+        <select id="areaLineman">
+          <option value="">নির্বাচন করুন</option>
+          <option value="lineman1">রহিম উদ্দিন</option>
+          <option value="lineman2">করিম সাহেব</option>
+        </select>
+      </div>
+      <div class="form-group"><label>বিবরণ</label><textarea id="areaDesc" rows="2" placeholder="এরিয়ার বিবরণ..." style="width:100%;padding:10px;border:2px solid var(--border);border-radius:8px;font-family:'Hind Siliguri',sans-serif;outline:none;"></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('areaModal')">বাতিল</button>
+      <button class="btn btn-primary" onclick="saveArea()">💾 সেভ করুন</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Complaint Modal -->
+<div class="modal-overlay" id="complaintModal">
+  <div class="modal" style="max-width:480px;">
+    <div class="modal-header">
+      <span class="modal-title">➕ অভিযোগ দিন</span>
+      <button class="modal-close" onclick="closeModal('complaintModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group"><label>গ্রাহক</label><select id="complaintCustomer"></select></div>
+      <div class="form-group"><label>বিষয় *</label>
+        <select id="complaintType">
+          <option value="signal">সিগনাল সমস্যা</option>
+          <option value="billing">বিলিং সমস্যা</option>
+          <option value="connection">সংযোগ সমস্যা</option>
+          <option value="service">সেবা সমস্যা</option>
+          <option value="other">অন্যান্য</option>
+        </select>
+      </div>
+      <div class="form-group"><label>বিবরণ *</label><textarea id="complaintDesc" rows="4" placeholder="সমস্যার বিস্তারিত বিবরণ..." style="width:100%;padding:10px;border:2px solid var(--border);border-radius:8px;font-family:'Hind Siliguri',sans-serif;outline:none;"></textarea></div>
+      <div class="form-group"><label>অগ্রাধিকার</label>
+        <select id="complaintPriority">
+          <option value="low">কম</option>
+          <option value="medium">মধ্যম</option>
+          <option value="high">বেশি</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('complaintModal')">বাতিল</button>
+      <button class="btn btn-primary" onclick="saveComplaint()">📤 জমা দিন</button>
+    </div>
+  </div>
+</div>
+
+<!-- Receipt Modal -->
+<div class="modal-overlay" id="receiptModal">
+  <div class="modal" style="max-width:420px;">
+    <div class="modal-header">
+      <span class="modal-title">🧾 পেমেন্ট রসিদ</span>
+      <button class="modal-close" onclick="closeModal('receiptModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="receipt" id="receiptContent"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('receiptModal')">বন্ধ করুন</button>
+      <button class="btn btn-primary" onclick="window.print()">🖨️ প্রিন্ট করুন</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast Container -->
+<div class="toast-container" id="toastContainer"></div>
+
+
+<script src="app.js"></script>
+</body>
+</html>
